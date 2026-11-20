@@ -954,8 +954,8 @@ PredictTcellActivationUsingCustomModel <- function(seuratObj, modelName, modelFi
   seuratObj <- Seurat::AddMetaData(seuratObj, metadata = combinedClassDf)
   
   #print summary
-  print(paste0("Combined ", length(unique(seuratObj@meta.data[[outputFieldName]])),
-               " original classes into ", length(classMapping), " combined classes"))
+  print(paste0("Combined ", length(classMapping),
+               " original classes into ", length(unique(seuratObj@meta.data[[outputFieldName]])), " combined classes"))
   print(table(seuratObj@meta.data[[outputFieldName]]))
   
   #plot if reductions are available

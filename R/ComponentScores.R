@@ -27,27 +27,14 @@ ScoreUsingSavedComponent <- function(seuratObj, componentOrName, fieldName, assa
     savedComponent <- .GetSavedComponent(componentOrName)
   }
 
+  if (!is.null(referenceForScaling) && layer == 'scale.data') {
+    stop('It does not make sense to provide referenceForScaling, but use scale.data as the layer. Please choose data instead.')
+  }
+
   geneWeights <- savedComponent$weight
   names(geneWeights) <- savedComponent$feature
 
   ad <- Seurat::GetAssayData(seuratObj, assay = assayName, layer = layer)
-  if (!is.null(referenceForScaling)) {
-    if (!all(names(geneWeights) %in% rownames(referenceForScaling))) {
-      missingGenes <- names(geneWeights)[!names(geneWeights) %in% rownames(referenceForScaling)]
-      stop(paste0('The following genes are missing from referenceForScaling: ', paste0(missingGenes, collapse = ',')))
-    }
-
-    ref_means <- referenceForScaling[names(geneWeights), 'row.means']
-    ref_sds <- referenceForScaling[names(geneWeights), 'row.sd']
-
-    # 4. Manually scale the QUERY data matrix using the reference metrics
-    # Formula: (Query - Ref_Mean) / Ref_SD
-    print('Scaling data using custom values')
-    scaled_query_matrix <- t(apply(as.matrix(ad[names(geneWeights), ]), 2, function(x) (x - ref_means) / ref_sds))
-    scaled_query_matrix <- t(scaled_query_matrix) # Keep genes as rows, cells as columns
-    scaled_query_matrix[is.nan(scaled_query_matrix) | is.infinite(scaled_query_matrix)] <- 0
-    ad <- Seurat::as.sparse(scaled_query_matrix)
-  }
 
   # Perform the check first for scale.data, since we can add missing genes:
   missingGenes <- names(geneWeights)[!names(geneWeights) %in% rownames(ad)]
@@ -74,13 +61,31 @@ ScoreUsingSavedComponent <- function(seuratObj, componentOrName, fieldName, assa
 
   toDrop <- names(geneWeights)[!names(geneWeights) %in% rownames(ad)]
   if (length(toDrop) > 0) {
-    print(paste0('The following ', length(toDrop), ' genes were in the component but not the assay, skipping: ', paste0(toDrop, collapse = ',')))
+    print(paste0('The following ', length(toDrop), ' genes were in the component ', fieldName, ' but not the assay, skipping: ', paste0(toDrop, collapse = ',')))
     geneWeights <- geneWeights[!names(geneWeights) %in% toDrop]
     print(paste0('Remaining: ', length(geneWeights)))
   }
 
   if (length(geneWeights) == 0) {
     stop('No genes overlap between the score and this object')
+  }
+
+  if (!is.null(referenceForScaling)) {
+    if (!all(names(geneWeights) %in% rownames(referenceForScaling))) {
+      missingGenes <- names(geneWeights)[!names(geneWeights) %in% rownames(referenceForScaling)]
+      stop(paste0('The following genes are missing from referenceForScaling: ', paste0(missingGenes, collapse = ',')))
+    }
+
+    ref_means <- referenceForScaling[names(geneWeights), 'row.means']
+    ref_sds <- referenceForScaling[names(geneWeights), 'row.sd']
+
+    # 4. Manually scale the QUERY data matrix using the reference metrics
+    # Formula: (Query - Ref_Mean) / Ref_SD
+    print('Scaling data using custom values')
+    scaled_query_matrix <- t(apply(as.matrix(ad[names(geneWeights), ]), 2, function(x) (x - ref_means) / ref_sds))
+    scaled_query_matrix <- t(scaled_query_matrix) # Keep genes as rows, cells as columns
+    scaled_query_matrix[is.nan(scaled_query_matrix) | is.infinite(scaled_query_matrix)] <- 0
+    ad <- Seurat::as.sparse(scaled_query_matrix)
   }
 
   cellScores <- Matrix::t(Matrix::as.matrix(ad[names(geneWeights), ]))  %*%  geneWeights
