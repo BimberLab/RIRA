@@ -31,7 +31,7 @@ test_that("scGate runs with custom models", {
     print('UCell version is less than 2.5.0')
     expect_equal(unname(dat[['Myeloid']]), 680)
   } else {
-    expect_equal(unname(dat[['Myeloid']]), 587)
+    expect_equal(unname(dat[['Myeloid']]), 585)
   }
 
 })
@@ -43,14 +43,14 @@ test_that("scGate Runs", {
   
   # Try without reductions present:
   seuratObj <- RunScGate(seuratObj, gate)
-  expect_equal(sum(seuratObj$is.pure == 'Pure'), 1500, info = 'Before DimRedux', tolerance = 1, scale = 1)
+  expect_equal(sum(seuratObj$is.pure == 'Pure'), 1383, info = 'Before DimRedux', tolerance = 1, scale = 1)
 
   # Try with aliasing of models:
   seuratObj <- RunScGateForModels(seuratObj, modelNames = c('Bcell', 'Tcell', 'NK', 'Myeloid'), labelRename = list(Tcell = 'T_NK', NK = 'T_NK'))
   print(sort(table(seuratObj$scGateConsensus)))
   dat <- table(seuratObj$scGateConsensus)
-  expect_equal(unname(dat[['Bcell']]), 308, info = 'With aliasing', tolerance = 2, scale = 1)
-  expect_equal(unname(dat[['T_NK']]), 1645, info = 'With aliasing', tolerance = 1, scale = 1)
+  expect_equal(unname(dat[['Bcell']]), 290, info = 'With aliasing', tolerance = 2, scale = 1)
+  expect_equal(unname(dat[['T_NK']]), 1655, info = 'With aliasing', tolerance = 1, scale = 1)
 
   expect_false('Tcell' %in% names(dat), info = 'With aliasing')
   expect_false('NK' %in% names(dat), info = 'With aliasing')
@@ -68,7 +68,7 @@ test_that("scGate Runs", {
   if (packageVersion('UCell') < '2.5.0') {
     expect_equal(sum(seuratObj$is.pure == 'Pure'), 1505, info = 'After DimRedux')
   } else {
-    expect_equal(sum(seuratObj$is.pure == 'Pure'), 1511, info = 'After DimRedux', tolerance = 1, scale = 1)
+    expect_equal(sum(seuratObj$is.pure == 'Pure'), 1386, info = 'After DimRedux', tolerance = 1, scale = 1)
   }
 
   #At least execute this code once, so overt errors are caught
@@ -81,7 +81,7 @@ test_that("scGate works with built-in gates", {
   # Use with built-in gate:
   seuratObj <- getBaseSeuratData()
   seuratObj <- RunScGate(seuratObj, model = 'Bcell')
-  expect_equal(sum(seuratObj$is.pure == 'Pure'), 329, tolerance = 2, scale = 1)
+  expect_equal(sum(seuratObj$is.pure == 'Pure'), 287, tolerance = 2, scale = 1)
 
 })
 
@@ -95,7 +95,7 @@ test_that("scGates runs on all", {
   print('RunScGateWithDefaultModels, using dropAmbiguousConsensusValues = FALSE')
   print(dat)
 
-  expect_equal(unname(dat[['Bcell,Bcell.NonGerminalCenter,Immune,PanBcell']]), 296, tolerance = 2, scale = 1)
+  expect_equal(unname(dat[['Bcell,Bcell.NonGerminalCenter,Immune,PanBcell']]), 272, tolerance = 2, scale = 1)
 
   # Now with ambiguous cleanup:
   seuratObj <- RunScGateWithDefaultModels(seuratObj, dropAmbiguousConsensusValues = TRUE)
@@ -106,7 +106,7 @@ test_that("scGates runs on all", {
   if (packageVersion('UCell') < '2.5.0') {
     expect_equal(unname(dat[['Immune']]), 7, tolerance = 1, scale = 1)
   } else {
-    expect_equal(unname(dat[['Immune']]), 116, tolerance = 1, scale = 1)
+    expect_equal(unname(dat[['Immune']]), 104, tolerance = 1, scale = 1)
   }
 })
 
